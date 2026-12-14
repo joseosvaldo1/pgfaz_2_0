@@ -1,45 +1,58 @@
-# Python bytecode and caches
+# Python bytecode and native build artifacts
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+*.pyd
 .Python
 
-# Virtual environments
+# Virtual environments and local environment variables
 .venv/
 venv/
+env/
 ENV/
-.env/
-
-# Local secrets and environment files
+env.bak/
+venv.bak/
 .env
 .env.*
 !.env.example
+.envrc
 
-# Test, lint, and type-check caches
+# Packaging and build output
+/build/
+/dist/
+*.egg-info/
+*.egg
+*.spec
+*.manifest
+*.exe
+*.dll
+*.pkg
+*.toc
+
+# Generated Windows distribution; keep its README in Git
+/Distribuicao_Windows/PreenchimentoPAV/
+
+# Generated PDFs and temporary files
+*_preenchido.pdf
+*.tmp
+*.temp
+*.log
+
+# Test and tool caches
 .pytest_cache/
 .tox/
 .nox/
 .mypy_cache/
 .ruff_cache/
 .coverage
+.coverage.*
 coverage.xml
 htmlcov/
+.hypothesis/
+.cache/
 
-# Build artifacts and PyInstaller output
-/build/
-/dist/
-/*.spec
-/Distribuicao_Windows/PreenchimentoPAV/
-*.exe
-*.dll
-
-# Generated documents and temporary files
-*_preenchido.pdf
-*.tmp
-*.temp
-*.log
-
-# Editor and operating-system files
+# Editor and operating system files
 .idea/
 .vscode/
 .DS_Store
