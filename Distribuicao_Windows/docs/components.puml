@@ -1,0 +1,23 @@
+@startuml
+skinparam componentStyle rectangle
+
+actor "Atendente do PAV" as Attendant
+
+component "Ponto de entrada\napp/__main__.py" as Entry
+component "Interface Tkinter\napp/ui/main_window.py" as UI
+component "Validador de documentos\napp/services/document_validator.py" as Validator
+component "Serviço de PDF\napp/services/pdf_service.py" as PdfService
+component "Gerador de modelos\nscripts/create_editable_models.py" as Generator
+folder "PDFs originais" as Originals
+folder "PDFs editáveis\n(AcroForms)" as Models
+artifact "PDF preenchido\n(arquivo de saída)" as Output
+
+Attendant --> Entry
+Entry --> UI
+UI --> Validator : valida dados
+UI --> PdfService : solicita leitura e gravação
+PdfService --> Models : lê campos do modelo
+PdfService --> Output : grava cópia preenchida
+Originals --> Generator : modelos de origem
+Generator --> Models : gera formulários editáveis
+@enduml

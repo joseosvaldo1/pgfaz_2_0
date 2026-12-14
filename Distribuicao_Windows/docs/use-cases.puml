@@ -1,0 +1,29 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Atendente do PAV" as Attendant
+
+rectangle "Aplicação de Preenchimento PDF" {
+  usecase "Selecionar serviço" as SelectService
+  usecase "Carregar formulário do serviço" as LoadForm
+  usecase "Preencher dados do atendimento" as FillForm
+  usecase "Validar CPF/CNPJ, datas,\nDDD e telefone" as ValidateData
+  usecase "Salvar PDF preenchido" as SavePdf
+  usecase "Informar nome sugerido\npara o arquivo" as SuggestName
+}
+
+Attendant --> SelectService
+Attendant --> FillForm
+Attendant --> SavePdf
+SelectService .> LoadForm : <<include>>
+FillForm .> ValidateData : <<include>>
+SavePdf .> SuggestName : <<include>>
+SavePdf .> ValidateData : <<include>>
+
+note right of ValidateData
+  No serviço 11, o CPF do contribuinte
+  pode ficar em branco para solicitação
+  de inscrição. Se preenchido, deve ser válido.
+end note
+@enduml

@@ -1,33 +1,23 @@
 # Distribuição Windows
 
-Esta pasta é reservada aos arquivos da versão Windows empacotada com PyInstaller.
+Esta pasta contém a versão Windows empacotada com PyInstaller e a documentação da arquitetura da aplicação.
 
-## Conteúdo da versão distribuída
+## Conteúdo
 
-Use o modo `--onedir`. A pasta gerada pelo PyInstaller deve ser distribuída inteira, incluindo:
+- `PreenchimentoPAV/`: aplicação empacotada no modo `onedir`.
+  - `PreenchimentoPAV.exe`: executável da aplicação.
+  - `_internal/`: runtime Python, Tkinter, PyMuPDF, ícone e os 14 PDFs editáveis.
+- `docs/`: diagramas Mermaid e PlantUML e descrição da arquitetura.
 
-- `PreenchimentoPAV.exe`;
-- `_internal/`, com o runtime Python, Tkinter e PyMuPDF empacotados;
-- `Modelos_Formularios_PDF_Editaveis/`, com os PDFs de formulário;
-- `assets/app_icon.png`, usado como ícone da janela.
+Distribua a pasta `PreenchimentoPAV/` inteira. O executável depende dos arquivos em `_internal/` e não deve ser copiado sozinho.
 
-Não distribua apenas o `.exe`: no modo `--onedir`, ele depende dos arquivos e pastas ao lado.
+## Reconstruir a distribuição
 
-## Gerar o executável
-
-No Windows, com o ambiente virtual do projeto ativado e as dependências instaladas:
-
-Na saÃ­da gerada, o `.exe` fica em `PreenchimentoPAV/` e os recursos de execuÃ§Ã£o ficam em `PreenchimentoPAV/_internal/`, incluindo os 14 PDFs e `assets/app_icon.png`. Copie a pasta `PreenchimentoPAV/` inteira para distribuir o programa.
+No Windows, com as dependências do projeto instaladas:
 
 ```powershell
-python -m pip install pyinstaller
-python -m PyInstaller --noconfirm --clean --windowed --onedir `
-  --name PreenchimentoPAV `
-  --distpath Distribuicao_Windows `
-  --collect-all pymupdf `
-  --add-data "Modelos_Formularios_PDF_Editaveis;Modelos_Formularios_PDF_Editaveis" `
-  --add-data "assets;assets" `
-  app/__main__.py
+python -m PyInstaller --noconfirm --clean --distpath Distribuicao_Windows PreenchimentoPAV.spec
+Copy-Item docs Distribuicao_Windows/docs -Recurse -Force
 ```
 
-O resultado ficará em `Distribuicao_Windows/PreenchimentoPAV/`. A compilação deve ser feita no Windows para produzir um executável Windows.
+O PyInstaller deve ser executado no Windows para gerar um executável Windows.
