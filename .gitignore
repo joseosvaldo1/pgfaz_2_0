@@ -1,0 +1,47 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+.env/
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+
+# Test, lint, and type-check caches
+.pytest_cache/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Build artifacts and PyInstaller output
+/build/
+/dist/
+/*.spec
+/Distribuicao_Windows/PreenchimentoPAV/
+*.exe
+*.dll
+
+# Generated documents and temporary files
+*_preenchido.pdf
+*.tmp
+*.temp
+*.log
+
+# Editor and operating-system files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
