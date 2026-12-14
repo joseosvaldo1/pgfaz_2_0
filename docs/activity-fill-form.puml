@@ -1,0 +1,27 @@
+@startuml
+start
+:Atendente do PAV seleciona o serviço;
+:Aplicação carrega os campos do PDF editável;
+:Atendente preenche os dados do atendimento;
+:Aplicação valida os campos preenchidos;
+
+while (Dados inválidos?) is (sim)
+  :Exibe erro de validação;
+  :Atendente corrige os dados;
+  :Aplicação valida novamente;
+endwhile (não)
+
+if (CPF do contribuinte vazio?) then (sim)
+  if (Serviço 11?) then (sim)
+    :Sugere nome com serviço 11, primeiro e último nome;
+  else (não)
+    :Exibe erro: CPF/CNPJ do contribuinte obrigatório;
+    stop
+  endif
+else (não)
+  :Sugere nome com serviço e CPF/CNPJ;
+endif
+:Atendente escolhe o destino do arquivo;
+:Aplicação salva uma cópia preenchida;
+stop
+@enduml
