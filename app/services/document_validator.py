@@ -64,3 +64,13 @@ def format_cnpj(value: str) -> str:
         raise DocumentValidationError("CNPJ inválido. Confira os dígitos verificadores.")
 
     return f"{digits[:2]}.{digits[2:5]}.{digits[5:8]}/{digits[8:12]}-{digits[12:]}"
+
+
+def format_cpf_or_cnpj(value: str) -> str:
+    """Valida e formata CPF ou CNPJ informado no campo de identificação."""
+    digits = _digits_only(value, "CPF ou CNPJ")
+    if len(digits) == 11:
+        return format_cpf(value)
+    if len(digits) == 14:
+        return format_cnpj(value)
+    raise DocumentValidationError("Informe CPF com 11 ou CNPJ com 14 dígitos.")

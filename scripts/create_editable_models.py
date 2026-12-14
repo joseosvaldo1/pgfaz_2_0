@@ -170,7 +170,9 @@ def _identity_tables(
             if left < (word[0] + word[2]) / 2 < split
             and top - 1 <= (word[1] + word[3]) / 2 <= middle + 1
         ).upper()
-        if index == 1 or "CPF/CNPJ" not in header_text:
+        if index == 1:
+            validation_script = _cpf_or_cnpj_validation_script()
+        elif "CPF/CNPJ" not in header_text:
             validation_script = _cpf_validation_script()
         elif "CIB" in header_text:
             validation_script = _cpf_or_cnpj_validation_script(allow_other=True)
@@ -181,7 +183,7 @@ def _identity_tables(
         )
         cpf_label = (
             "CPF/CNPJ do contribuinte" if index == 0
-            else "CPF do procurador ou representante legal"
+            else "CPF/CNPJ do procurador ou representante legal"
         )
         name_field_name = "contribuinte_nome" if index == 0 else "procurador_nome"
         name_label = (
@@ -751,7 +753,7 @@ def _add_footer_fields(page: pymupdf.Page) -> None:
     )
 
     footer_bottom = footer_label["bbox"][3] - shift_up
-    field_width = 200
+    field_width = 400
     x0 = (page.rect.width - field_width) / 2
     x1 = x0 + field_width
     entries = (
@@ -759,34 +761,35 @@ def _add_footer_fields(page: pymupdf.Page) -> None:
         ("Matr\u00edcula do Atendente do PAV", "matricula_ente_parceiro"),
     )
     for index, (label, name) in enumerate(entries):
-        label_baseline = footer_bottom + 6.5 + index * 16
+        label_baseline = footer_bottom + 8 + index * 21
         label_width = pymupdf.get_text_length(
-            label, fontname="helv", fontsize=6.5
+            label, fontname="helv", fontsize=8
         )
         page.insert_text(
             ((page.rect.width - label_width) / 2, label_baseline),
             label,
-            fontsize=6.5,
+            fontsize=8,
             fontname="helv",
             color=(0, 0, 0),
         )
-        box_top = footer_bottom + 8 + index * 16
+        box_top = footer_bottom + 10 + index * 21
         field = pymupdf.Widget()
         field.field_name = name
         field.field_label = label
         field.field_type = pymupdf.PDF_WIDGET_TYPE_TEXT
-        field.rect = pymupdf.Rect(x0, box_top, x1, box_top + 8)
+        field.rect = pymupdf.Rect(x0, box_top, x1, box_top + 13)
         field.field_value = ""
         field.text_font = "Helv"
-        field.text_fontsize = 6.5
+        field.text_fontsize = 9.5
         field.text_color = (0, 0, 0)
         field.border_color = (0.45, 0.45, 0.45)
         field.border_width = 0.5
         field.fill_color = (1, 1, 1)
-        page.add_widget(field)
+        annotation = page.add_widget(field)
+        page.parent.xref_set_key(annotation.xref, "Q", "1")
 
     # Mantém um pequeno intervalo visível após a caixa de matrícula.
-    observation_top = footer_bottom + 40
+    observation_top = footer_bottom + 53
     observation_bottom = observation_top + 22
     page.insert_text(
         (56, observation_top + 14), "Observações:", fontsize=7.5,

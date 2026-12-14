@@ -1,6 +1,7 @@
 """Interface para preencher os campos dos modelos PDF editáveis."""
 
 from pathlib import Path
+import re
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -8,6 +9,7 @@ from app.services.document_validator import (
     DocumentValidationError,
     format_cnpj,
     format_cpf,
+    format_cpf_or_cnpj,
 )
 from app.services.pdf_service import PdfField, PdfService, PdfServiceError
 
@@ -150,7 +152,7 @@ class MainWindow(tk.Tk):
             ),
         )
         previous_page: int | None = None
-        showing_phone_section = False
+        previous_form_section: str | None = None
         row = 0
         for _original_index, field in ordered_fields:
             if field.name == "municipio_solicitante":
@@ -161,17 +163,10 @@ class MainWindow(tk.Tk):
                 "numero_acordo_tres_digitos": "Número do Acordo de Cooperação Técnica (ACT)",
                 "ano_acordo_dois_digitos": "Ano de Assinatura do ACT (só dois dígitos)",
                 "municipio_acordo": "Município do Ponto de Atendimento Virtual (PAV)",
+                "observacoes": "Observações",
             }.get(field.name, field.label)
             is_phone_field = field.name.startswith(("ddd_telefone_", "telefone_contato_"))
-            if is_phone_field and not showing_phone_section:
-                ttk.Label(
-                    self.form_content,
-                    text="Telefones para contato",
-                    font=("TkDefaultFont", 9, "bold"),
-                ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(8, 2))
-                row += 1
-                showing_phone_section = True
-            elif not is_phone_field and field.page_number != previous_page:
+            if field.page_number != previous_page:
                 ttk.Label(
                     self.form_content,
                     text=f"Página {field.page_number + 1}",
@@ -179,6 +174,15 @@ class MainWindow(tk.Tk):
                 ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(8, 5))
                 row += 1
                 previous_page = field.page_number
+            section = self._form_section(field.name)
+            if section and section != previous_form_section:
+                ttk.Label(
+                    self.form_content,
+                    text=section,
+                    font=("TkDefaultFont", 9, "bold"),
+                ).grid(row=row, column=0, columnspan=2, sticky="w", pady=(8, 2))
+                row += 1
+                previous_form_section = section
             if field.name.startswith("conferencia_"):
                 section = self._checklist_section(field)
                 if section and section != self._last_checklist_section:
@@ -290,6 +294,33 @@ class MainWindow(tk.Tk):
             return "Se for o caso: Representado por procurador"
         return None
 
+    @staticmethod
+    def _form_section(field_name: str) -> str | None:
+        if field_name in {
+            "numero_acordo_tres_digitos",
+            "ano_acordo_dois_digitos",
+            "municipio_acordo",
+        }:
+            return "Dados do Ponto de Atendimento Virtual (PAV)"
+        if field_name in {"nome_solicitante", "cpf_solicitante"}:
+            return "Dados do Solicitante Que Compareceu ao Atendimento"
+        if field_name in {"cidade_data", "dia_data", "mes_data", "ano_data"}:
+            return "Dados referentes ao local e data"
+        if field_name in {"contribuinte_cpf_cnpj", "contribuinte_nome"}:
+            return "Dados Referentes a(o) Contribuinte"
+        if field_name in {"procurador_cpf", "procurador_nome"}:
+            return "Dados do(a) Procurador(a) / Representante Legal"
+        if field_name.startswith("endereco_"):
+            return "Dados do Endereço"
+        if field_name.startswith(("ddd_telefone_", "telefone_contato_")):
+            return "Dados do contato telefônico"
+        if field_name in {
+            "nome_completo_ente_parceiro",
+            "matricula_ente_parceiro",
+        }:
+            return "Dados do(a) Atendente do PAV"
+        return None
+
     def _collect_values(self) -> dict[str, str | bool]:
         result: dict[str, str | bool] = {}
         for field in self.fields:
@@ -305,19 +336,47 @@ class MainWindow(tk.Tk):
     def _validate_values(self, values: dict[str, str | bool]) -> None:
         for field in self.fields:
             value = values[field.name]
+            if field.name == "contribuinte_cpf_cnpj" and not value:
+                if self._is_service_11():
+                    continue
+                raise DocumentValidationError(
+                    "Informe o CPF do contribuinte. Apenas o serviço 11 permite deixar este campo em branco."
+                )
             if not isinstance(value, str) or not value:
                 continue
-            if field.name in {"cpf_solicitante", "procurador_cpf"}:
+            if field.name == "cpf_solicitante":
                 values[field.name] = format_cpf(value)
+            elif field.name == "procurador_cpf":
+                values[field.name] = format_cpf_or_cnpj(value)
             elif field.name == "contribuinte_cpf_cnpj":
-                digits = "".join(character for character in value if character.isdigit())
-                values[field.name] = (
-                    format_cpf(value) if len(digits) == 11 else format_cnpj(value)
-                )
+                if self._is_service_11():
+                    values[field.name] = format_cpf(value)
+                else:
+                    digits = "".join(character for character in value if character.isdigit())
+                    values[field.name] = (
+                        format_cpf(value) if len(digits) == 11 else format_cnpj(value)
+                    )
             elif field.name.startswith("ddd_telefone_"):
                 digits = "".join(character for character in value if character.isdigit())
-                if len(digits) != 2:
+                if not re.fullmatch(r"\d{2}", value):
                     raise DocumentValidationError("O DDD deve conter dois dígitos.")
+                values[field.name] = digits
+            elif field.name.startswith("telefone_contato_"):
+                if not re.fullmatch(r"[0-9()+.\-\s]+", value):
+                    raise DocumentValidationError(
+                        "Informe o telefone usando apenas números e pontuação usual."
+                    )
+                digits = re.sub(r"\D", "", value)
+                if len(digits) not in {8, 9}:
+                    raise DocumentValidationError(
+                        "O telefone deve conter 8 ou 9 dígitos, sem contar o DDD."
+                    )
+                phone_number = field.name.removeprefix("telefone_contato_")
+                ddd = str(values.get(f"ddd_telefone_{phone_number}", ""))
+                if not re.fullmatch(r"\d{2}", ddd):
+                    raise DocumentValidationError(
+                        f"Informe um DDD de dois dígitos para o telefone {phone_number}."
+                    )
                 values[field.name] = digits
             elif field.name == "dia_data":
                 digits = "".join(character for character in value if character.isdigit())
@@ -347,6 +406,30 @@ class MainWindow(tk.Tk):
                     )
                 values[field.name] = normalized
 
+    def _is_service_11(self) -> bool:
+        return bool(
+            self.selected_model
+            and self.selected_model.name.upper().startswith("11 - CPF")
+        )
+
+    def _suggested_filename(self, values: dict[str, str | bool]) -> str:
+        service_match = re.match(r"^(\d{2})", self.selected_model.stem)
+        service_number = service_match.group(1) if service_match else None
+        identifier = str(values.get("contribuinte_cpf_cnpj", "")).strip()
+        identifier_digits = re.sub(r"\D", "", identifier)
+        if service_number and identifier_digits:
+            return f"{service_number} {identifier_digits}.pdf"
+        if self._is_service_11():
+            name = str(values.get("contribuinte_nome", "")).strip()
+            parts = name.split()
+            if parts:
+                person_name = f"{parts[0]} {parts[-1]}" if len(parts) > 1 else parts[0]
+                person_name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", person_name)
+                person_name = person_name.strip(" .").upper()
+                if person_name:
+                    return f"11 {person_name}.pdf"
+        return f"{self.selected_model.stem}_preenchido.pdf"
+
     def _save_pdf(self) -> None:
         if self.selected_model is None:
             return
@@ -359,7 +442,7 @@ class MainWindow(tk.Tk):
         output_path = filedialog.asksaveasfilename(
             parent=self,
             title="Salvar PDF preenchido",
-            initialfile=f"{self.selected_model.stem}_preenchido.pdf",
+            initialfile=self._suggested_filename(values),
             defaultextension=".pdf",
             filetypes=[("Documento PDF", "*.pdf")],
         )
