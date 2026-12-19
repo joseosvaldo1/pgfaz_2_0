@@ -1,6 +1,6 @@
 # Distribuição Windows
 
-Esta pasta contém a versão Windows empacotada com PyInstaller e a documentação da arquitetura da aplicação.
+Esta pasta contém a versão Windows empacotada com PyInstaller e a documentação da arquitetura da aplicação. A distribuição é destinada a Windows 10 ou superior, em computadores de 64 bits.
 
 ## Conteúdo
 
